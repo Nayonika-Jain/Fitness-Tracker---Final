@@ -58,7 +58,7 @@ class Database:
         return cursor.fetchall()
 
     def get_workouts(self):
-        cursor = self.conn.cursor()
+        cursor = self.conn.cursor() # this shows newer dates first( if two workouts share date show higher workout id first)
         cursor.execute("""SELECT w.workout_id, w.date, e.name, w.sets,
                                  w.reps, w.weight
                           FROM workouts w JOIN exercises e
@@ -100,7 +100,7 @@ class Database:
                        (exercise_id,))
         return cursor.fetchall()
 
-    def get_stats(self, exercise_id):
+    def get_exercise_stats(self, exercise_id):
         cursor = self.conn.cursor()
         cursor.execute("""SELECT COUNT(*), MAX(weight), AVG(weight)
                           FROM workouts WHERE exercise_id = ?""",

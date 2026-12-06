@@ -13,9 +13,10 @@ class Application(tk.Tk):
         self.database = database
         self.title("FitTrack - Workout History")
         self.geometry("800x460")
-        self.protocol("WM_DELETE_WINDOW", self.close)
+        self.protocol("WM_DELETE_WINDOW", self.close) # closes the database when the user click the window close buttons
         self.build_widgets()
-        self.refresh()
+        self.refresh_workout_history()
+
 
     def build_widgets(self):
         frame = ttk.Frame(self, padding=18)
@@ -42,39 +43,40 @@ class Application(tk.Tk):
         self.status = ttk.Label(frame, text="")
         self.status.pack(anchor="w", pady=(10, 0))
 
-    def refresh(self):
+    def refresh_workout_history(self):
         for item in self.tree.get_children():
             self.tree.delete(item)
         records = self.database.get_workouts()
-        for record in records:
+        for record in records: # use the database workout ID as the row ID so edit 
+                               #and delete can find the right entry 
             self.tree.insert("", "end", iid=str(record[0]), values=record[1:])
         self.status.config(text=f"{len(records)} workout entries" if records else
                            "No entries yet. Select Log Workout to begin.")
 
-    def selected_id(self):
+    def get_selected_workout_id(self):
         selected = self.tree.selection()
         if not selected:
             messagebox.showwarning("Select a workout", "Select a workout in the history first.",
                                    parent=self)
             return None
         return int(selected[0])
-
+#pass the history refresh method so the form can call it after a complete save
     def add(self):
-        WorkoutWindow(self, self.database, self.refresh)
+        WorkoutWindow(self, self.database, self.refresh_workout_history)
 
     def edit(self):
-        workout_id = self.selected_id()
+        workout_id = self.get_selected_workout_id()
         if workout_id is not None:
-            WorkoutWindow(self, self.database, self.refresh, workout_id)
+            WorkoutWindow(self, self.database, self.refresh_workout_history, workout_id)
 
     def delete(self):
-        workout_id = self.selected_id()
+        workout_id = self.get_selected_workout_id()
         if workout_id is None:
             return
         if messagebox.askyesno("Delete workout", "Delete the selected workout?", parent=self):
             try:
                 self.database.delete_workout(workout_id)
-                self.refresh()
+                self.refresh_workout_history()
             except sqlite3.Error as error:
                 messagebox.showerror("Cannot delete workout", str(error), parent=self)
 
