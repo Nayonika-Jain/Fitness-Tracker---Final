@@ -28,6 +28,8 @@ class Application(tk.Tk):
         # Closes the database when the user closes the application window
         self.protocol("WM_DELETE_WINDOW", self.close)
 
+        self.build_widgets()
+        self.refresh_workout_history()
 
     def build_widgets(self):
 
