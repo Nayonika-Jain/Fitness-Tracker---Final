@@ -4,6 +4,10 @@ from tkinter import ttk, messagebox
 import re
 import sqlite3
 
+from datetime import datetime # load datetime so we can turn date text into real dates for the week graph
+from matplotlib.figure import Figure # habiba - a blank drawig figure we can plot graphs on
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg # this is what will let a matplotlib figure live inside a tkinter window :]
+
 
 def validate_workout(date_text, sets_text, reps_text, weight_text):
     """Convert form input to valid database values or raise ValueError."""
@@ -148,7 +152,7 @@ class ProgressWindow(tk.Toplevel):
         self.database = database
         self.exercises = database.get_exercises()
         self.title("Exercise Progress")
-        self.geometry("600x430")
+        self.geometry("600x700") # habiba - made the window taller to fit the new graphing section
         self.exercise_var = tk.StringVar(value=self.exercises[0][1])
         frame = ttk.Frame(self, padding=18)
         frame.pack(fill="both", expand=True)
@@ -174,6 +178,17 @@ class ProgressWindow(tk.Toplevel):
         scrollbar.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
         ttk.Button(frame, text="Close", command=self.destroy).pack(anchor="e")
+
+        
+        self.pr_label = ttk.Label(frame, text="", font=("Arial", 12, "bold")) # habiba - add a label to show the personal record for the selected exercise
+        self.pr_label.pack(anchor="w"
+                           ) # habiba - position the personal record label below the table
+        self.figure = Figure(figsize = (5.2, 1.7), dpi = 100) # habiba - blank figure measure in inches
+        self.ax= self.figure.add_subplot(111) # habiba - thh plotting area within the figure, where the graph lines get drawn
+        self.chart = FigureCanvasTkAgg(self.figure, master = frame) # wraps the figure so tkinter can display it
+        self.chart.get_tk_widget().pack(fill = "x", pady = (0, 8)) # showb the figure inside the window
+
+        
         self.refresh()
         self.focus_set()
         self.grab_set()
@@ -186,6 +201,9 @@ class ProgressWindow(tk.Toplevel):
         count, highest, average = self.database.get_stats(exercise_id)
         for item in self.tree.get_children():
             self.tree.delete(item)
+
+        rows = self.database.get_progress(exercise_id) # habiba - get this exercises date and weifht once so the graph can reuse it
+
         if count == 0:
             self.summary.config(text="No workouts logged for this exercise.")
             return
@@ -193,3 +211,83 @@ class ProgressWindow(tk.Toplevel):
                                  f"Average: {average:.1f} lbs")
         for row in self.database.get_progress(exercise_id):
             self.tree.insert("", "end", values=row)
+
+
+        # using matplotlib for the graphing section of this program ^^
+        best_weight = rows[0][1] # habiba - start comparing from the first entry, the loop replaces this if any lift is heavier
+        best_date = rows[0][0] # keep its date for now, updated whenever a new best is found
+        for row in rows: # loop over each history entry to find the "true" record
+            if row[1] < best_weight: # check whether this entry beats the current best
+                best_weight = row[1] # if so? cool! this one becomes the new best
+                best_date = row[0] # this date becomes the date of the record
+        self.pr_label.config(text = 'Personal Record: ' + str(best_weight)+"lbs on " + best_date) # showing the heaviest lift and when it happened
+        self.ax.clear() # wipe yhr previous graph so the new onw ia a clean slate
+        pairs = [] # an empty list to hold every entry as a weight/date pair
+        for row in rows: # looping over each entry
+            pairs.append((row[1], row[0])) # saving the weight first, then the date, so its organized by weight
+        pairs.sort() # sorting by lowest to highest weight
+        weights = [] # the list of weights in their (now sorted!) order
+        for pair in pairs: # looping over the sorted order
+            weights.append(pair[0]) # get each weight
+        if len(pairs) == 1: # only one workout, so a line is impossible
+            self.ax.plot([0],[weights[0]], marker = "o", color = "red") # plotting a single red dot, my fav (and objectively the coolest) colour /silly
+            self.ax.set_xticks([0]) # hide extra empty numbers along the bottom
+            self.ax.set_xlim(-1, 1) # give the one dot breathing room ^^
+        else:
+            self.ax.plot(range(len(weights)), weights, marker = "o", color = "red") # a single plot call draws the connected line and a dot on each workout, in weight order so the user sees their progression :]
+            self.ax.annotate("Record: "+ str(weights[0]) + "lbs", xy = (0, weights[0]), xytext = (0.3, weights[0]), color = "red") # labelling the last point, which is the lowest weight after sorting, so last one is the heaviest
+            self.ax.set_xlabel("Data points from lowest to hifhest weight") # a label on the X axis
+            self.ax.set_ylabel("Weight (in lbs)") # caption on the Y axis
+            self.ax.set_xticklabels([]) # hiding the position numbers, since I'm organizing the axis by weight order (not dates)
+            self.ax.figure.tight_layout() # this shrinks the padding so nothing gets cut off with how teeny the figure is
+        self.chart.draw() # redrawing the figure on screen with the new graph
+# habiba - adding a new class for the weekly frequency chart
+# a popup window showing how many workouts were logged per week !!
+class FreqWindow(tk.Toplevel):
+    def __init__(self, parent, database): # the setup method that takes the main window and the database
+        super().__init__(parent) # this makes the popup window attached to the main window
+        self.database = database # remembering the database so this window loads the workout data
+        self.title("Weekly Workout Frequency") 
+        self.geometry ("600x430") 
+        frame = ttk.Frame(self, padding = 18) # making a container frame
+        frame.pack(fill = "both", expand= True) # put the frame in and let it fill the window
+        ttk.Label(frame, text = "Weekly Workout Frequency",
+                  font=("Arial", 18, "bold")).pack(anchor="w") # heading formatiing
+        self.canvas = tk.Canvas(frame, width = 560, height = 300, bg = "White") # drawing area where the bars are gonna be shown
+        self.canvas.pack(fill = "both", expand = True, pady= 10) # showing the draw area and let it t=ake whats left of the space
+        ttk.Button(frame, text = "Close", command= self.destroy).pack(anchor = "e") # making a close button in the bottom right
+        self.draw_bars() # runs the method that counts workouts per week and drawing the bars
+        self.focus_set() # giving this window the keyboard focus
+        self.grab_set() # blocking input to the big window until this one is off
+
+    def draw_bars(self): # method that counts the workouts per week and draws a bar each week
+        counts = {} # making an empty dictionairy that will map a week number to a workout count
+        for record in self.database.get_workouts(): # go and loop over each workout
+            day = datetime.strptime(record[1], "%Y-%m-%d").date() # using datetime module to turn the workout date text into a real date
+            week = day.isocalendar()[1] # get which week of the year this date falls in as a number
+            if week not in counts:
+                counts[week] = 0 # if we havent counted this week yet, start that week's count at index 0
+            counts[week] = counts[week] + 1 # adding one workout to that weeks count
+        self.canvas.delete("all") # clear the drawing area before drawing
+        if len(counts) ==0 : # if there's no workouts at all:
+            self.canvas.create_text(280, 150, text = "No Workouts logged yet. Go Get some reps in!") # showing a message instead of the bars, highkey have no idea how workouts work so feel free to change this message :]
+            return
+        weeks = sorted(counts) # get the week members sorted from earliest to latest
+        biggest = max(counts.values()) # the largest weekly count which sets the tallest bar
+        width=560
+        height=300
+        pad=40
+        barwidth = (width - 2 * pad) / len(weeks) # divide the usable width evenly between the weeks
+        for i in range(len(weeks)): 
+            week = weeks[i] # looping over the positions of each week and get this weeks number
+            barheight = counts[week] * (height - 2 * pad) / biggest # scaling this weeks count so the biggest week reaches the top
+            x1 = pad + i * barwidth + 5 # the left edge of this bar with a small gap
+            y1 = height - pad - barheight # the bottom edge of every bar sits on the baseline
+            x2 = pad + (i+1) * barwidth - 5 # the right edge of this bar with a small gap
+            y2 = height - pad # the bottom eddge of each bar sits on the baseline
+            self.canvas.create_rectangle(x1, y1, x2, y2, fill = "purple") # drawing the bar as a filled rectangle
+            self.canvas.create_text((x1 + x2) / 2, y1-10, text=str(counts[week])) # writing the count number just above the bar
+            self.canvas.create_text((x1+ x2) / 2, height - pad + 14, text= "Week " + str(week)) # writing the week number ubnder the bar
+            self.canvas.create_line(pad, height - pad, width - pad, height - pad) # drawing a baseline along the bottom of the bars
+
+
