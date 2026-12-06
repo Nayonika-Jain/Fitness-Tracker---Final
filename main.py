@@ -12,42 +12,92 @@ class Application(tk.Tk):
         super().__init__()
         self.database = database
         self.title("FitTrack - Workout History")
-        self.geometry("800x460")
+        
+        self.geometry("1000x600") # Increased the window size
+        self.minsize(800, 480) # Prevent the window from becoming too small when resized
+
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.build_widgets()
         self.refresh()
 
     def build_widgets(self):
+
+        # Main frame to organize the dashboard widgets
         frame = ttk.Frame(self, padding=18)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="FitTrack", font=("Arial", 24, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="Log strength training and review your progress.").pack(anchor="w")
+
+        # Increased heading size
+        heading = ttk.Label(frame, text="FitTrack", font=("Arial", 28, "bold"))
+        heading.pack(anchor="w", pady=(0, 4))
+
+        # Smaller font for description
+        subtitle = ttk.Label(frame, text="Log strength training and review your progress.", font=("Arial", 12), foreground="gray")
+        subtitle.pack(anchor="w")
+
+        # Grouped the main action buttons into a separate frame for the toolbar
         toolbar = ttk.Frame(frame)
         toolbar.pack(fill="x", pady=14)
-        for text, command in [("Log Workout", self.add), ("Edit Selected", self.edit),
-                              ("Delete Selected", self.delete), ("View Progress", self.progress)]:
-            ttk.Button(toolbar, text=text, command=command).pack(side="left", padx=(0, 6))
+
+        # Created buttons with consistent widths and spacing
+        for text, command in [("Log Workout", self.add), ("Edit Selected", self.edit), ("Delete Selected", self.delete), ("View Progress", self.progress)]:
+
+            button = ttk.Button(toolbar, text=text, command=command, width=16)
+            button.pack(side="left", padx=(0, 8), ipady=5)
+
+        # Added a separate heading for the workout history section
+        history_heading = ttk.Label(frame, text="Workout History", font=("Arial", 18, "bold"))
+        history_heading.pack(anchor="w", pady=(8, 8))
+
         table = ttk.Frame(frame)
         table.pack(fill="both", expand=True)
+
+        # Increased the table row height and increased font size
+        # https://docs.python.org/3/library/tkinter.ttk.html#tkinter.ttk.Style
+
+        style = ttk.Style()
+        style.configure("Treeview", font=("Arial", 12), rowheight=32)
+        style.configure("Treeview.Heading", font=("Arial", 12, "bold"))
+
+        # Regular label fonts same throughout the application
+        style.configure("TLabel", font=("Arial", 12))
+
         columns = ("Date", "Exercise", "Sets", "Reps", "Weight (lbs)")
-        self.tree = ttk.Treeview(table, columns=columns, show="headings",
-                                 selectmode="browse")
+
+        self.tree = ttk.Treeview(table, columns=columns, show="headings", selectmode="browse")
+
+        # Alternating row colours 
+        # https://docs.python.org/3/library/tkinter.ttk.html#tkinter.ttk.Treeview.tag_configure
+
+        self.tree.tag_configure("even", background="#FFFFFF")
+        self.tree.tag_configure("odd", background="#F1F5F9")
+        
         for column, width in zip(columns, (120, 210, 65, 65, 100)):
             self.tree.heading(column, text=column)
             self.tree.column(column, width=width, minwidth=55, anchor="center")
+
         scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
-        self.status = ttk.Label(frame, text="")
+
+        # Status label matched to subtitle
+        self.status = ttk.Label(frame, text="", font=("Arial", 12), foreground="gray")
         self.status.pack(anchor="w", pady=(10, 0))
 
     def refresh(self):
         for item in self.tree.get_children():
             self.tree.delete(item)
         records = self.database.get_workouts()
-        for record in records:
-            self.tree.insert("", "end", iid=str(record[0]), values=record[1:])
+
+        # Used enumerate and Treeview tags to alternate the row colors
+        for index, record in enumerate(records):
+            if index % 2 == 0:
+                tag = "even"
+            else:
+                tag = "odd"
+
+            self.tree.insert("", "end", iid=str(record[0]), values=record[1:], tags=(tag,))
+            
         self.status.config(text=f"{len(records)} workout entries" if records else
                            "No entries yet. Select Log Workout to begin.")
 
