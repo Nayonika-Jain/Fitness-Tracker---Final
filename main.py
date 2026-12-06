@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from database import Database
-from views import WorkoutWindow, ProgressWindow
+from views import WorkoutWindow, ProgressWindow, WorkoutFrequencyWindow
 
 # Colour palette used throughout the FitTrack interface
 navy = "#101A36"
@@ -52,8 +52,12 @@ class Application(tk.Tk):
         toolbar.pack(fill="x", pady=14)
 
         # Created buttons with consistent widths and spacing
-        for text, command in [("Log Workout", self.add), ("Edit Selected", self.edit), ("Delete Selected", self.delete), ("View Progress", self.progress)]:
-
+        for text, command in [("Log Workout", self.add), 
+                              ("Edit Selected", self.edit), 
+                              ("Delete Selected", self.delete), 
+                              ("View Progress", self.progress), 
+                              ("Weekly Frequency", self.frequency)]: #a new button that opens the frequency chart
+            
             button = ttk.Button(toolbar, text=text, command=command, width=16)
             button.pack(side="left", padx=(0, 8), ipady=5)
 
@@ -147,6 +151,10 @@ class Application(tk.Tk):
 
     def progress(self):
         ProgressWindow(self, self.database)
+
+    # Opens the weekly workout frequency graph
+    def frequency(self): # the method that runs when the Weekly Frequency button is clicked
+        WorkoutFrequencyWindow(self, self.database) # open the weekly frequency chart window
 
     def close(self):
         self.database.close()
