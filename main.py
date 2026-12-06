@@ -6,6 +6,15 @@ from tkinter import ttk, messagebox
 from database import Database
 from views import WorkoutWindow, ProgressWindow
 
+# Colour palette used throughout the FitTrack interface
+navy = "#101A36"
+blue = "#243B65"
+background = "#F5F7FA"
+white = "#FFFFFF"
+light_blue = "#E2E8F0"
+row_blue = "#F1F5F9"
+grey = "#64748B"
+
 
 class Application(tk.Tk):
     def __init__(self, database):
@@ -15,6 +24,7 @@ class Application(tk.Tk):
         
         self.geometry("1000x600") # Increased the window size
         self.minsize(800, 480) # Prevent the window from becoming too small when resized
+        self.configure(bg=background)
 
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.build_widgets()
@@ -22,20 +32,22 @@ class Application(tk.Tk):
 
     def build_widgets(self):
 
-        # Main frame to organize the dashboard widgets
-        frame = ttk.Frame(self, padding=18)
+        # Made a navy blue header to separate the application title from the rest of the dashboard
+        header = tk.Frame(self, bg=navy, padx=20, pady=20)
+        header.pack(fill="x")
+
+        heading = tk.Label(header, text="FitTrack", font=("Arial", 28, "bold"), bg=navy, fg=white)
+        heading.pack(anchor="w")
+
+        subtitle = tk.Label(header, text="Your personal strength training tracker", font=("Arial", 12), bg=navy, fg=light_blue)
+        subtitle.pack(anchor="w", pady=(5, 0))
+
+        # Made a lighter frame for the main dashboard content for constrast
+        frame = tk.Frame(self, bg=background, padx=18, pady=18)
         frame.pack(fill="both", expand=True)
 
-        # Increased heading size
-        heading = ttk.Label(frame, text="FitTrack", font=("Arial", 28, "bold"))
-        heading.pack(anchor="w", pady=(0, 4))
-
-        # Smaller font for description
-        subtitle = ttk.Label(frame, text="Log strength training and review your progress.", font=("Arial", 12), foreground="gray")
-        subtitle.pack(anchor="w")
-
         # Grouped the main action buttons into a separate frame for the toolbar
-        toolbar = ttk.Frame(frame)
+        toolbar = tk.Frame(frame, bg=background)
         toolbar.pack(fill="x", pady=14)
 
         # Created buttons with consistent widths and spacing
@@ -45,21 +57,24 @@ class Application(tk.Tk):
             button.pack(side="left", padx=(0, 8), ipady=5)
 
         # Added a separate heading for the workout history section
-        history_heading = ttk.Label(frame, text="Workout History", font=("Arial", 18, "bold"))
+        history_heading = tk.Label(frame, text="Workout History", font=("Arial", 18, "bold"),bg=background, fg=navy)
         history_heading.pack(anchor="w", pady=(8, 8))
 
-        table = ttk.Frame(frame)
+        table = tk.Frame(frame)
         table.pack(fill="both", expand=True)
 
-        # Increased the table row height and increased font size
+        # Increased the table row height and font size for readability.
         # https://docs.python.org/3/library/tkinter.ttk.html#tkinter.ttk.Style
 
         style = ttk.Style()
-        style.configure("Treeview", font=("Arial", 12), rowheight=32)
-        style.configure("Treeview.Heading", font=("Arial", 12, "bold"))
 
-        # Regular label fonts same throughout the application
+        style.configure("Treeview", font=("Arial", 12), rowheight=32, background=white, foreground=navy, fieldbackground=white)
+        style.configure("Treeview.Heading", font=("Arial", 12, "bold"), background=light_blue, foreground=navy)
         style.configure("TLabel", font=("Arial", 12))
+
+        # Highlighted the selected workout using the blue accent colour.
+        style.map("Treeview", background=[("selected", blue)],
+                foreground=[("selected", white)])
 
         columns = ("Date", "Exercise", "Sets", "Reps", "Weight (lbs)")
 
@@ -68,8 +83,9 @@ class Application(tk.Tk):
         # Alternating row colours 
         # https://docs.python.org/3/library/tkinter.ttk.html#tkinter.ttk.Treeview.tag_configure
 
-        self.tree.tag_configure("even", background="#FFFFFF")
-        self.tree.tag_configure("odd", background="#F1F5F9")
+        # Alternating row colours with dark text for readability.
+        self.tree.tag_configure("even", background=white, foreground=navy)
+        self.tree.tag_configure("odd", background=row_blue, foreground=navy)
         
         for column, width in zip(columns, (120, 210, 65, 65, 100)):
             self.tree.heading(column, text=column)
@@ -81,7 +97,7 @@ class Application(tk.Tk):
         self.tree.pack(side="left", fill="both", expand=True)
 
         # Status label matched to subtitle
-        self.status = ttk.Label(frame, text="", font=("Arial", 12), foreground="gray")
+        self.status = tk.Label(frame, text="", font=("Arial", 12), bg=background, fg=grey)
         self.status.pack(anchor="w", pady=(10, 0))
 
     def refresh(self):

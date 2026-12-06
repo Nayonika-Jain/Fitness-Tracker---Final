@@ -8,6 +8,14 @@ from datetime import datetime # load datetime so we can turn date text into real
 from matplotlib.figure import Figure # habiba - a blank drawig figure we can plot graphs on
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg # this is what will let a matplotlib figure live inside a tkinter window :]
 
+# Colour palette used throughout the FitTrack interface
+navy = "#101A36"
+blue = "#243B65"
+background = "#F5F7FA"
+white = "#FFFFFF"
+light_blue = "#E2E8F0"
+row_blue = "#F1F5F9"
+grey = "#64748B"
 
 def validate_workout(date_text, sets_text, reps_text, weight_text):
     """Convert form input to valid database values or raise ValueError."""
@@ -49,6 +57,7 @@ class WorkoutWindow(tk.Toplevel):
         self.exercises = database.get_exercises()
         self.title("Log Workout" if workout_id is None else "Edit Workout")
         self.resizable(False, False)
+        self.configure(bg=background) # Matched the popup background with the main dashboard
 
         self.date_var = tk.StringVar()
         self.group_var = tk.StringVar()
@@ -57,39 +66,60 @@ class WorkoutWindow(tk.Toplevel):
         self.reps_var = tk.StringVar()
         self.weight_var = tk.StringVar()
 
-        form = ttk.Frame(self, padding=20)
+        # Macthed the form colour to the background and spacing of the dashboard
+        form = tk.Frame(self, bg=background, padx=18, pady=18)
         form.pack(fill="both", expand=True)
-        ttk.Label(form, text=self.title(), font=("Arial", 18, "bold")).grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 14))
+
+        # Matched heading colour and font with the dashboard
+        heading = tk.Label(form, text=self.title(), font=("Arial", 18, "bold"), bg=background, fg=navy)
+
+        heading.grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 14))
+
+        
         fields = [("Date (YYYY-MM-DD)", self.date_var),
                   ("Muscle group", self.group_var),
                   ("Exercise", self.exercise_var), ("Sets", self.sets_var),
                   ("Reps per set", self.reps_var), ("Weight (lbs)", self.weight_var)]
+        
         groups = []
         for exercise in self.exercises:
             if exercise[2] not in groups:
                 groups.append(exercise[2])
+
         for row, (label, variable) in enumerate(fields, start=1):
-            ttk.Label(form, text=label).grid(row=row, column=0, sticky="w",
-                                            padx=(0, 12), pady=6)
+            # Consistent colour and font for labels
+            field_label = tk.Label(form, text=label, font=("Arial", 12), bg=background, fg=navy)
+            field_label.grid(row=row, column=0, sticky="w", padx=(0, 12), pady=6)
+
             if label == "Muscle group":
-                widget = ttk.Combobox(form, textvariable=variable,
+                widget = ttk.Combobox(form, textvariable=variable, font=("Arial", 12), 
                                       values=groups, state="readonly", width=25)
                 widget.bind("<<ComboboxSelected>>", self.change_group)
             elif label == "Exercise":
-                widget = ttk.Combobox(form, textvariable=variable,
+                widget = ttk.Combobox(form, textvariable=variable, font=("Arial", 12), 
                                       state="readonly", width=25)
                 self.exercise_box = widget
             else:
-                widget = ttk.Entry(form, textvariable=variable, width=28)
+                # https://tkdocs.com/shipman/entry.html
+                widget = tk.Entry(form, textvariable=variable, width=28, font=("Arial", 12), bg=white, fg=navy, insertbackground=navy)
+            
             widget.grid(row=row, column=1, sticky="ew", pady=6)
-        ttk.Label(form, text="Use one weight and rep count for all sets in an entry.",
-                  wraplength=330).grid(row=7, column=0, columnspan=2,
-                                       sticky="w", pady=(8, 12))
-        ttk.Button(form, text="Save", command=self.save).grid(
-            row=8, column=0, sticky="ew", padx=(0, 6))
-        ttk.Button(form, text="Cancel", command=self.destroy).grid(
-            row=8, column=1, sticky="ew")
+
+        # Used a smaller grey font for additional instructions.
+        note = tk.Label(form,
+                        text="Use one weight and rep count for all sets in an entry.",
+                        font=("Arial", 11), bg=background, fg=grey, wraplength=330)
+
+        note.grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 12))
+
+        # Matched the Cancel/ Save buttons to the rest of the dashboard.
+        save_button = ttk.Button(form, text="Save", command=self.save, width=16)
+        save_button.grid(row=8, column=0, sticky="ew", padx=(0, 8), ipady=5)
+
+        cancel_button = ttk.Button(form, text='Cancel', command= self.destroy, width=16)
+        cancel_button.grid(row=8, column=1, sticky="ew", ipady=5)
+
+
         self.group_var.set(groups[0])
         self.change_group()
         if workout_id is not None:
@@ -153,22 +183,45 @@ class ProgressWindow(tk.Toplevel):
         self.exercises = database.get_exercises()
         self.title("Exercise Progress")
         self.geometry("600x700") # habiba - made the window taller to fit the new graphing section
+        self.configure(bg=background)
         self.exercise_var = tk.StringVar(value=self.exercises[0][1])
-        frame = ttk.Frame(self, padding=18)
+        frame = tk.Frame(self, bg=background, padx=18, pady=18)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="Exercise Progress", font=("Arial", 18, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="Select exercise").pack(anchor="w", pady=(12, 4))
-        box = ttk.Combobox(frame, textvariable=self.exercise_var, state="readonly",
-                           values=[exercise[1] for exercise in self.exercises])
+
+        # consistent heading colours and font sizes
+        heading = tk.Label(frame, text="Exercise Progress", font=("Arial", 18, "bold"), bg=background, fg=navy)
+        heading.pack(anchor="w")
+
+        exercise_label = tk.Label(frame, text="Select exercise", font=("Arial", 12), bg=background, fg=navy)
+        exercise_label.pack(anchor="w", pady=(12, 4))
+
+        # Collected exercise names to be displayed in the dropdown
+        exercise_names = []
+
+        for exercise in self.exercises:
+            exercise_names.append(exercise[1])
+
+        box = ttk.Combobox(frame, textvariable=self.exercise_var, state="readonly", values=exercise_names, font=("Arial", 12))
         box.pack(fill="x")
         box.bind("<<ComboboxSelected>>", self.refresh)
-        self.summary = ttk.Label(frame, text="")
+
+
+        # Matched the summary and history heading with the dashboard
+        self.summary = tk.Label(frame, text="", font=("Arial", 12), bg=background, fg=navy)
         self.summary.pack(anchor="w", pady=12)
-        ttk.Label(frame, text="Weight history (oldest to newest)").pack(anchor="w")
-        table = ttk.Frame(frame)
+
+        history_label = tk.Label(frame, text="Weight history (oldest to newest)", font=("Arial", 12, "bold"), bg=background, fg=navy)
+        history_label.pack(anchor="w")
+
+        table = tk.Frame(frame, bg=white)
         table.pack(fill="both", expand=True, pady=8)
         self.tree = ttk.Treeview(table, columns=("Date", "Weight"),
                                  show="headings", selectmode="browse")
+        
+        # Added the alternating row colours like the main workout table
+        self.tree.tag_configure("even", background=white, foreground=navy)
+        self.tree.tag_configure("odd", background=row_blue, foreground=navy)
+
         self.tree.heading("Date", text="Date")
         self.tree.heading("Weight", text="Weight (lbs)")
         self.tree.column("Date", width=150)
@@ -177,8 +230,10 @@ class ProgressWindow(tk.Toplevel):
         self.tree.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
-        ttk.Button(frame, text="Close", command=self.destroy).pack(anchor="e")
 
+        # Matched the Close button with the other application buttons
+        close_button = ttk.Button(frame, text="Close", command=self.destroy, width=16)
+        close_button.pack(anchor="e", ipady=5)      
         
         self.pr_label = ttk.Label(frame, text="", font=("Arial", 12, "bold")) # habiba - add a label to show the personal record for the selected exercise
         self.pr_label.pack(anchor="w"
@@ -209,8 +264,15 @@ class ProgressWindow(tk.Toplevel):
             return
         self.summary.config(text=f"Entries: {count}   |   Best: {highest:g} lbs   |   "
                                  f"Average: {average:.1f} lbs")
-        for row in self.database.get_progress(exercise_id):
-            self.tree.insert("", "end", values=row)
+        
+        # Alternated row colours
+        for index, row in enumerate(rows):
+            if index % 2 == 0:
+                tag = "even"
+            else:
+                tag = "odd"
+
+            self.tree.insert("", "end", values=row, tags=(tag,))
 
 
         # using matplotlib for the graphing section of this program ^^
