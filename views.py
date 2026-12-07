@@ -4,6 +4,10 @@ from tkinter import ttk, messagebox
 import re
 import sqlite3
 
+# Used tkcalendar to let users select workout dates instead of typing
+# https://tkcalendar.readthedocs.io/en/stable/Calender.html
+from tkcalendar import Calendar
+
 from datetime import datetime # load datetime so we can turn date text into real dates for the week graph
 from matplotlib.figure import Figure # habiba - a blank drawig figure we can plot graphs on
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg # this is what will let a matplotlib figure live inside a tkinter window :]
@@ -59,7 +63,10 @@ class WorkoutWindow(tk.Toplevel):
         self.resizable(False, False)
         self.configure(bg=background) # Matched the popup background with the main dashboard
 
-        self.date_var = tk.StringVar()
+        # Set today's date as the default for new workout entries
+        self.date_var = tk.StringVar(value=datetime.today().strftime("%Y-%m-%d"))
+
+
         self.group_var = tk.StringVar()
         self.exercise_var = tk.StringVar()
         self.sets_var = tk.StringVar()
@@ -76,7 +83,7 @@ class WorkoutWindow(tk.Toplevel):
         heading.grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 14))
 
         
-        fields = [("Date (YYYY-MM-DD)", self.date_var),
+        fields = [("Workout date", self.date_var),
                   ("Muscle group", self.group_var),
                   ("Exercise", self.exercise_var), ("Sets", self.sets_var),
                   ("Reps per set", self.reps_var), ("Weight (lbs)", self.weight_var)]
@@ -91,14 +98,25 @@ class WorkoutWindow(tk.Toplevel):
             field_label = tk.Label(form, text=label, font=("Arial", 12), bg=background, fg=navy)
             field_label.grid(row=row, column=0, sticky="w", padx=(0, 12), pady=6)
 
-            if label == "Muscle group":
+            # Added a dropdown calendar to make date selection easier
+            # Also prevent incorrectly formatted dates
+            if label == "Workout date":
+                # Match the date selector with the other dropdown fields
+                widget = ttk.Combobox(form, textvariable=self.date_var, font=("Arial", 12), state="readonly", width=25)
+
+                # Open the calendar instead of the regular dropdown list
+                widget.bind("<Button-1>", self.show_calendar)
+
+            elif label == "Muscle group":
                 widget = ttk.Combobox(form, textvariable=variable, font=("Arial", 12), 
                                       values=groups, state="readonly", width=25)
                 widget.bind("<<ComboboxSelected>>", self.change_group)
+            
             elif label == "Exercise":
                 widget = ttk.Combobox(form, textvariable=variable, font=("Arial", 12), 
                                       state="readonly", width=25)
                 self.exercise_box = widget
+            
             else:
                 # https://tkdocs.com/shipman/entry.html
                 widget = tk.Entry(form, textvariable=variable, width=28, font=("Arial", 12), bg=white, fg=navy, insertbackground=navy)
@@ -124,9 +142,60 @@ class WorkoutWindow(tk.Toplevel):
         self.change_group()
         if workout_id is not None:
             self.load_workout()
+
         if self.winfo_exists():
             self.focus_set()
-            self.grab_set()
+
+    # Override the default dropdown event to open our calendar instead
+    # https://tkdocs.com/tutorial/concepts.html#events      
+    def show_calendar(self, event):
+        self.open_calendar()
+        return "break" # prevents the default dropdown list from opening
+
+    # Used a separate Toplevel window because DateEntry caused rendering issues on mac
+    def open_calendar(self):
+        # Create a separate window for selecting the workout date 
+        calendar_window = tk.Toplevel(self)
+        calendar_window.title("Select Workout Date")
+        calendar_window.configure(bg=background)
+        calendar_window.resizable(False, False)
+        calendar_window.transient(self)
+
+        # Display the currently selected date when the calendar opens
+        current_date = datetime.strptime(self.date_var.get(), "%Y-%m-%d")
+
+        calendar = Calendar(calendar_window, selectmode="day",
+                    year=current_date.year, month=current_date.month, day=current_date.day,
+                    date_pattern="yyyy-mm-dd",
+                    font=("Arial", 13),
+                    background=navy,
+                    foreground=white,
+                    normalbackground=navy,
+                    normalforeground=white,
+                    weekendbackground=navy,
+                    weekendforeground=white,
+                    headersbackground=navy,
+                    headersforeground=white,
+                    othermonthbackground=navy,
+                    othermonthforeground="#A0AEC0",
+                    othermonthwebackground=navy,
+                    othermonthweforeground="#A0AEC0",
+                    selectbackground=blue,
+                    selectforeground=white,
+                    borderwidth=0, showweeknumbers=False)
+
+        calendar.pack(padx=20, pady=20)
+
+        # Update the workout date and close the calendar
+        def select_date():
+            self.date_var.set(calendar.get_date())
+            calendar_window.destroy()
+
+        select_button = ttk.Button(calendar_window, text="Select Date", command=select_date)
+        select_button.pack(pady=(0, 15))
+
+        calendar_window.focus_set()
+        calendar_window.grab_set()
 
     def change_group(self, event=None):
         names = []
@@ -148,15 +217,20 @@ class WorkoutWindow(tk.Toplevel):
                 self.group_var.set(exercise[2])
                 self.change_group()
                 self.exercise_var.set(exercise[1])
+
+        # Display the previously saved workout date in the calendar when editing
         self.date_var.set(workout_date)
+
         self.sets_var.set(str(sets))
         self.reps_var.set(str(reps))
         self.weight_var.set(str(weight))
 
     def save(self):
         try:
-            values = validate_workout(self.date_var.get(), self.sets_var.get(),
-                                      self.reps_var.get(), self.weight_var.get())
+            selected_date = self.date_var.get()
+
+            values = validate_workout(selected_date, self.sets_var.get(), self.reps_var.get(), self.weight_var.get())
+            
             exercise_id = None
             for exercise in self.exercises:
                 if exercise[1] == self.exercise_var.get():
