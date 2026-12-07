@@ -25,7 +25,7 @@ Make sure Python 3 with Tkinter is installed. Open a terminal in the FitTrack
 folder and run:
 
 ```bash
-python -m pip install matplotlib
+python -m pip install matplotlib tkcalendar
 python main.py
 ```
 
