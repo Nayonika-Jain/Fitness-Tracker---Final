@@ -261,7 +261,14 @@ class ProgressWindow(tk.Toplevel):
 
         if count == 0:
             self.summary.config(text="No workouts logged for this exercise.")
+
+            # Nayonika - Clear the previous graph when there are no workout records
+            self.pr_label.config(text="")
+            self.ax.clear()
+            self.ax.set_title("No workout data available")
+            self.chart.draw()
             return
+        
         self.summary.config(text=f"Entries: {count}   |   Best: {highest:g} lbs   |   "
                                  f"Average: {average:.1f} lbs")
 
@@ -303,6 +310,7 @@ class ProgressWindow(tk.Toplevel):
             self.ax.set_xticklabels([]) # hiding the position numbers, since I'm organizing the axis by weight order (not dates)
             self.ax.figure.tight_layout() # this shrinks the padding so nothing gets cut off with how teeny the figure is
         self.chart.draw() # redrawing the figure on screen with the new graph
+
 # habiba - adding a new class for the weekly frequency chart
 # a popup window showing how many workouts were logged per week !!
 class WorkoutFrequencyWindow(tk.Toplevel):
