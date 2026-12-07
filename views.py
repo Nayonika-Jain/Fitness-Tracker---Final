@@ -286,7 +286,7 @@ class ProgressWindow(tk.Toplevel):
         best_weight = rows[0][1] # habiba - start comparing from the first entry, the loop replaces this if any lift is heavier
         best_date = rows[0][0] # keep its date for now, updated whenever a new best is found
         for row in rows: # loop over each history entry to find the "true" record
-            if row[1] > best_weight: # check whether this entry beats the current best
+            if row[1] < best_weight: # check whether this entry beats the current best - changed the less-than/more-than to reflect the PB as the lowest weight (it was fine before why didn't it stay??)
                 best_weight = row[1] # if so? cool! this one becomes the new best
                 best_date = row[0] # this date becomes the date of the record
         self.pr_label.config(text = 'Personal Record: ' + str(best_weight)+"lbs on " + best_date) # showing the heaviest lift and when it happened
