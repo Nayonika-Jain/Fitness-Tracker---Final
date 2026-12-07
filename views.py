@@ -288,9 +288,10 @@ class ProgressWindow(tk.Toplevel):
         history_label.pack(anchor="w")
 
         table = tk.Frame(frame, bg=white)
-        table.pack(fill="both", expand=True, pady=8)
-        self.tree = ttk.Treeview(table, columns=("Date", "Weight"),
-                                 show="headings", selectmode="browse")
+        table.pack(fill="x", pady=8)
+        
+        # Set the table height to limited  to leave more space for the progress graph
+        self.tree = ttk.Treeview(table, columns=("Date", "Weight"), show="headings", selectmode="browse", height=4)
         
         # Added the alternating row colours like the main workout table
         self.tree.tag_configure("even", background=white, foreground=navy)
@@ -303,20 +304,21 @@ class ProgressWindow(tk.Toplevel):
         scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
-        self.tree.pack(side="left", fill="both", expand=True)
-
-        # Matched the Close button with the other application buttons
-        close_button = ttk.Button(frame, text="Close", command=self.destroy, width=16)
-        close_button.pack(anchor="e", ipady=5)      
+        self.tree.pack(side="left", fill="both", expand=True)   
         
-        self.pr_label = ttk.Label(frame, text="", font=("Arial", 12, "bold")) # habiba - add a label to show the personal record for the selected exercise
+        self.pr_label = tk.Label(frame, text="", font=("Arial", 12, "bold"), bg=background, fg=navy)
+        # habiba - add a label to show the personal record for the selected exercise
+        
         self.pr_label.pack(anchor="w"
                            ) # habiba - position the personal record label below the table
-        self.figure = Figure(figsize = (5.2, 1.7), dpi = 100) # habiba - blank figure measure in inches
+        self.figure = Figure(figsize=(5.2, 2.5), dpi=100)# habiba - blank figure measure in inches # Nayonika: changed dimensions
         self.ax= self.figure.add_subplot(111) # habiba - thh plotting area within the figure, where the graph lines get drawn
         self.chart = FigureCanvasTkAgg(self.figure, master = frame) # wraps the figure so tkinter can display it
         self.chart.get_tk_widget().pack(fill = "x", pady = (0, 8)) # showb the figure inside the window
 
+        # Matched the Close button with the other application buttons
+        close_button = ttk.Button(frame, text="Close", command=self.destroy, width=16)
+        close_button.pack(anchor="e", ipady=5, pady=(10, 0))
         
         self.refresh_workout_history()
         self.focus_set()
