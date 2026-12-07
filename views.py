@@ -39,18 +39,53 @@ def validate_workout(date_text, sets_text, reps_text, weight_text):
     if day < 1 or day > days[month - 1]:
         raise ValueError("Enter a valid date.")
 
+    # Nayonika: While testing the form with invalid inputs, I noticed that the general error messages made it confusing to identify which field needs to be corrected.
+    # Improved the existing input validation by checking for empty fields, validating sets, reps and weight separately.
+    # Added detailed error messages so users know exactly which field needs to be corrected
+    # This prevents invalid workout data from being saved to the database. 
+
+    # Check for empty fields before converting the input into numbers
+    if not sets_text.strip():
+        raise ValueError("Please enter the number of sets.")
+
+    if not reps_text.strip():
+        raise ValueError("Please enter the number of reps.")
+
+    if not weight_text.strip():
+        raise ValueError("Please enter the weight.")
+
+    # Validate each field separately so that the user knows what to correct if something need to be fixed
     try:
         sets = int(sets_text)
+
+    except ValueError:
+        raise ValueError("Sets must be a whole number.")
+
+
+    if not 1 <= sets <= 100:
+        raise ValueError("Sets must be between 1 and 100.")
+
+
+    try:
         reps = int(reps_text)
+
+    except ValueError:
+        raise ValueError("Reps must be a whole number.")
+
+
+    if not 1 <= reps <= 1000:
+        raise ValueError("Reps must be between 1 and 1000.")
+
+    # Weight might contain decimal values, unlike sets and reps
+    try:
         weight = float(weight_text)
     except ValueError:
-        raise ValueError("Sets and reps must be whole numbers; weight must be a number.")
-    if not 1 <= sets <= 100 or not 1 <= reps <= 1000:
-        raise ValueError("Enter 1-100 sets and 1-1000 reps.")
-    if not 0 <= weight <= 2000:
-        raise ValueError("Enter a weight between 0 and 2000 lbs.")
-    return date_text, sets, reps, weight
+        raise ValueError("Weight must be a valid number.")
 
+    if not 0 <= weight <= 2000:
+        raise ValueError("Weight must be between 0 and 2000 lbs.")
+
+    return date_text, sets, reps, weight
 
 class WorkoutWindow(tk.Toplevel):
     def __init__(self, parent, database, on_save, workout_id=None):
