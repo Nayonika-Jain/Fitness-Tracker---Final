@@ -185,7 +185,7 @@ class Application(tk.Tk):
         entries, days, volume = self.database.get_summary()
         self.dashboard_summary.config(
             text=f"Entries: {entries}   |   Training days: {days}   |   "
-                 f"Volume: {volume:,.1f} lbs"
+                 f"Volume: {volume or 0:,.1f} lbs" # Habiba - added 'or 0' to account for if theres no entries yet
         )
         self.status.config(text=f"{len(records)} workout entries" if records else
                            "No entries yet. Select Log Workout to begin.")
