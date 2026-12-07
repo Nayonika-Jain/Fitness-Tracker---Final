@@ -57,14 +57,35 @@ class Database:
                        "ORDER BY muscle_group, name")
         return cursor.fetchall()
 
-    def get_workouts(self):
-        cursor = self.conn.cursor() # this shows newer dates first( if two workouts share date show higher workout id first)
-        cursor.execute("""SELECT w.workout_id, w.date, e.name, w.sets,
-                                 w.reps, w.weight
-                          FROM workouts w JOIN exercises e
-                          ON w.exercise_id = e.exercise_id
-                          ORDER BY w.date DESC, w.workout_id DESC""")
-        return cursor.fetchall()
+    def get_workouts(self , exercise_name=None, muscle_group=None):
+        query = """ 
+            SELECT w.workout_id, w.date, e.name, w.sets, w.reps, w.weight
+            FROM workouts w JOIN exercises e ON w.exercise_id = e.exercise_id
+            WHERE 1 = 1
+        """
+        values = [ ]
+        # adding a condition only when the user chooses a filter.
+        if exercise_name is not None:
+            query += " AND e.name = ?"
+            values.append(exercise_name)
+
+        if muscle_group is not None:
+            query += " AND e.muscle_group = ?"
+            values.append(muscle_group)
+
+        query += " ORDER BY w.date DESC, w.workout_id DESC"
+        return self.conn.execute(query, values).fetchall()
+
+
+    def get_summary(self):
+        return self.conn.execute( """  
+              SELECT COUNT(*), COUNT (DISTINCT date), SUM(sets * reps * weight)
+            FROM workouts
+            """).fetchone()
+    # SUM returns None when the workout table is empty, so show zero volume
+        if volume is None:
+            volume = 0
+        return entries, days, volume 
 
     def get_workout(self, workout_id):
         cursor = self.conn.cursor()

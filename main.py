@@ -47,23 +47,57 @@ class Application(tk.Tk):
         frame = tk.Frame(self, bg=background, padx=18, pady=18)
         frame.pack(fill="both", expand=True)
 
+        #shows the workout totals above the toolbar
+        self.dashboard_summary = tk.Label(
+            frame, bg=background, fg=navy, font=("Arial" , 12)
+        )
+        self.dashboard_summary.pack(anchor="w")
+
         # Grouped the main action buttons into a separate frame for the toolbar
         toolbar = tk.Frame(frame, bg=background)
         toolbar.pack(fill="x", pady=14)
 
         # Created buttons with consistent widths and spacing
-        for text, command in [("Log Workout", self.add), 
-                              ("Edit Selected", self.edit), 
-                              ("Delete Selected", self.delete), 
-                              ("View Progress", self.progress), 
-                              ("Weekly Frequency", self.frequency)]: #a new button that opens the frequency chart
-            
+        for text, command in [("Log Workout", self.add), ("Edit Selected", self.edit), ("Delete Selected", self.delete), ("View Progress", self.progress),("Weekly Frequency", self.frequency)]:
+
             button = ttk.Button(toolbar, text=text, command=command, width=16)
             button.pack(side="left", padx=(0, 8), ipady=5)
 
         # Added a separate heading for the workout history section
         history_heading = tk.Label(frame, text="Workout History", font=("Arial", 18, "bold"),bg=background, fg=navy)
         history_heading.pack(anchor="w", pady=(8, 8))
+
+        # this is to group the exercise and muscle group filters above the workout history.
+        filters = tk.Frame(frame, bg=background)
+        filters.pack(fill="x", pady=(0, 10))
+
+        exercises = self.database.get_exercises()
+        exercise_names = sorted(name for _, name, _ in exercises)
+        muscle_groups = sorted({group for _, _, group in exercises})
+
+        self.exercise_filter = tk.StringVar(value="All exercises")
+        self.group_filter = tk.StringVar(value="All muscle groups")
+
+        ttk.Combobox(
+            filters,
+            textvariable=self.exercise_filter,
+            values=["All exercises"] + exercise_names,
+            state="readonly",
+        ).pack(side="left", padx=(0, 8))
+
+        ttk.Combobox(
+            filters,
+            textvariable=self.group_filter,
+            values=["All muscle groups"] + muscle_groups,
+            state="readonly",
+        ).pack(side="left", padx=(0, 8))
+
+        ttk.Button(
+            filters, text="Apply", command=self.refresh_workout_history
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            filters, text="Reset", command=self.reset_filters
+        ).pack(side="left")
 
         table = tk.Frame(frame)
         table.pack(fill="both", expand=True)
@@ -72,6 +106,19 @@ class Application(tk.Tk):
         # https://docs.python.org/3/library/tkinter.ttk.html#tkinter.ttk.Style
 
         style = ttk.Style()
+                # Use the FitTrack navy palette for all ttk buttons.
+        style.theme_use("clam")
+        style.configure(
+            "TButton",
+            background=navy,
+            foreground=white,
+            font=("Arial", 12),
+            padding=(12, 6),
+        )
+        style.map(
+            "TButton",
+            background=[("pressed", navy), ("active", blue)],
+        )
 
         style.configure("Treeview", font=("Arial", 12), rowheight=32, background=white, foreground=navy, fieldbackground=white)
         style.configure("Treeview.Heading", font=("Arial", 12, "bold"), background=light_blue, foreground=navy)
@@ -105,10 +152,25 @@ class Application(tk.Tk):
         self.status = tk.Label(frame, text="", font=("Arial", 12), bg=background, fg=grey)
         self.status.pack(anchor="w", pady=(10, 0))
 
+    def reset_filters(self):
+        self.exercise_filter.set("All exercises")
+        self.group_filter.set("All muscle groups")
+        self.refresh_workout_history()
+
     def refresh_workout_history(self):
+        exercise_name = self.exercise_filter.get()
+        muscle_group = self.group_filter.get()
+
+        # None tells the database to skip that filter.
+        if exercise_name == "All exercises":
+            exercise_name = None
+        if muscle_group == "All muscle groups":
+           muscle_group = None
+
+        records = self.database.get_workouts(exercise_name, muscle_group)
+
         for item in self.tree.get_children():
-            self.tree.delete(item)
-        records = self.database.get_workouts()
+                self.tree.delete(item)
 
         # Used enumerate and Treeview tags to alternate the row colors
         for index, record in enumerate(records):
@@ -119,6 +181,12 @@ class Application(tk.Tk):
 
             # Uses the database workout ID as the row ID so edit and delete can find the correct entry
             self.tree.insert("", "end", iid=str(record[0]), values=record[1:], tags=(tag,))
+        # updates the dashboard totals whenever the workout history refreshes
+        entries, days, volume = self.database.get_summary()
+        self.dashboard_summary.config(
+            text=f"Entries: {entries}   |   Training days: {days}   |   "
+                 f"Volume: {volume or 0:,.1f} lbs" # Habiba - added 'or 0' to account for if theres no entries yet
+        )
         self.status.config(text=f"{len(records)} workout entries" if records else
                            "No entries yet. Select Log Workout to begin.")
 
@@ -152,9 +220,9 @@ class Application(tk.Tk):
     def progress(self):
         ProgressWindow(self, self.database)
 
-    # Opens the weekly workout frequency graph
-    def frequency(self): # the method that runs when the Weekly Frequency button is clicked
-        WorkoutFrequencyWindow(self, self.database) # open the weekly frequency chart window
+    def frequency(self):
+        # Open the weekly chart using the same workout database.
+        WorkoutFrequencyWindow(self, self.database)
 
     def close(self):
         self.database.close()
