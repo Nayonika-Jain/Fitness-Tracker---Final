@@ -1,8 +1,8 @@
 # CCT211-FIT-TRACK
 Course: CCT211H5 – Fundamentals of User Interface Programming
 Project 2 - Persistent Form
-Contributors- Tegnoor kaur
-              Nayonika jain
+Contributors- Tegnoor kaur,
+              Nayonika jain,
               Habiba Elhawary
 
 FitTrack is a desktop strength-training tracker built for CCT211. It lets you
@@ -30,6 +30,8 @@ python main.py
 ```
 
 If your computer uses `python3`, use it in both commands.
+
+Alternatively, after downloading and unzipping this repository, you can run `main.py` in the code editor of your choice (such as Visual Studio Code, Pycharm, etc.)
 
 # How to use 
 1. Click Log Workout, choose a muscle group and exercise, and enter your workout.
