@@ -397,7 +397,7 @@ class ProgressWindow(tk.Toplevel):
         best_weight = rows[0][1] # habiba - start comparing from the first entry, the loop replaces this if any lift is heavier
         best_date = rows[0][0] # keep its date for now, updated whenever a new best is found
         for row in rows: # loop over each history entry to find the "true" record
-            if row[1] > best_weight: # check whether this entry beats the current best - changed the less-than/more-than to reflect the PB as the lowest weight (it was fine before why didn't it stay??)
+            if row[1] < best_weight: # check whether this entry beats the current best - changed the less-than/more-than to reflect the PB as the lowest weight (it was fine before why didn't it stay??)
                 best_weight = row[1] # if so? cool! this one becomes the new best
                 best_date = row[0] # this date becomes the date of the record
         self.pr_label.config(text = 'Personal Record: ' + str(best_weight)+"lbs on " + best_date) # showing the heaviest lift and when it happened
@@ -415,7 +415,7 @@ class ProgressWindow(tk.Toplevel):
             self.ax.set_xlim(-1, 1) # give the one dot breathing room ^^
         else:
             self.ax.plot(range(len(weights)), weights, marker = "o", color = "red") # a single plot call draws the connected line and a dot on each workout, in weight order so the user sees their progression :]
-            self.ax.annotate(f"Record: {weights[-1]:g} lbs", xy=(len(weights) - 1, weights[-1]), xytext=(-8, 8), textcoords="offset points", ha="right", color="red")
+            self.ax.annotate(f"Record: {best_weight} lbs", xy=(len(weights) - 1, weights[-1]), xytext=(-8, 8), textcoords="offset points", ha="right", color="red") # adjusted this so it shows lowest weight, in retrospect i should have NOOOOT worked on this while drowsy
             self.ax.set_xlabel("Data points from lowest to highest weight") # a label on the X axis
             self.ax.set_ylabel("Weight (in lbs)") # caption on the Y axis
             self.ax.set_xticklabels([]) # hiding the position numbers, since I'm organizing the axis by weight order (not dates)
