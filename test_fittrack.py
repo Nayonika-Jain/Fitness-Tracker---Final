@@ -20,7 +20,9 @@ class TestFitTrack(unittest.TestCase): # the testing class will contain all the 
             self.first_exercise = self.exercises[0]
             self.second_exercise = self.exercises[1]
 
+                
             self.exercise_id = self.first_exercise[0]
+            self.third_exercise = self.exercises[2] # habiba - deadlift, the first back exercise
 
         # EMPTY DATABASE
         def test_empty_database(self):  # checks whether a newly created database has no workout records
@@ -101,6 +103,43 @@ class TestFitTrack(unittest.TestCase): # the testing class will contain all the 
 
             expected_volume = (3 * 10 * 50) + (4 * 12 * 60) # number of sets multiplied by reps and weight
             self.assertEqual(volume, expected_volume)
+
+        
+        # habiba - testing history filters :] 
+
+
+        def testFilters(self): # check that exercise, group and combined filters return the right rows
+
+            self.database.add_workout(self.first_exercise[0], "2026-12-07", 3, 10, 50) # bicep curl (arms)
+            self.database.add_workout(self.third_exercise[0], "2026-12-08", 2, 8, 100) # deadlift 9back)
+
+
+            by_exercise = self.database.get_workouts(exercise_name="Bicep Curl") # only bicep curl rows
+            self.assertEqual(len(by_exercise), 1) # one match
+            self.assertEqual(by_exercise[0][2], "Bicep Curl") # the name column matches
+
+
+            by_group = self.database.get_workouts(muscle_group="Arms") # only arms rows
+            self.assertEqual(len(by_group), 1) # one match
+            self.assertEqual(by_group[0][2], "Bicep Curl") # the name column matches
+
+            both = self.database.get_workouts(exercise_name="Deadlift", muscle_group="Arms") # impossible combo
+            self.assertEqual(len(both), 0) # no row can match both filters
+
+            no_match = self.database.get_workouts(muscle_group="Legs") # nothing logged for arms
+            self.assertEqual(len(no_match), 0) # empty list, not an error
+
+
+
+
+
+        def testFiltersLeaveDataUntouched(self): # check that running a filter does not delete anything
+
+            self.database.add_workout(self.first_exercise[0], "2026-12-07", 3, 10, 50) # one workout to start
+
+            self.database.get_workouts(muscle_group="Back") # filter matches nothing, ignore the result
+
+            self.assertEqual(len(self.database.get_workouts()), 1) # the workout needs to still exist 
         
 
         # WORKOUT PROGRESS AND STATISTICS
